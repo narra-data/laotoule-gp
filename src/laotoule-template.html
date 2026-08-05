@@ -1,0 +1,637 @@
+<title>老头乐方程式 · 一个人的上海大奖赛</title>
+<style>
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  src: url(data:font/woff2;base64,%%PLEX600%%) format('woff2');
+}
+:root {
+  --bg: #101418;
+  --panel: #1a2026;
+  --line: #2c353d;
+  --ink: #eef2f0;
+  --dim: #93a09b;
+  --faint: #5c6862;
+  --race-red: #d64541;
+  --ev-green: #35c07e;
+  --amber: #f0b13c;
+  --mono: 'IBM Plex Mono', Consolas, monospace;
+  --hanzi: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--hanzi); font-size: 15px; line-height: 1.6;
+  display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+  -webkit-font-smoothing: antialiased; touch-action: manipulation; user-select: none;
+}
+.head { text-align: center; margin: 16px 16px 6px; }
+.head .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.3em; color: var(--faint); text-transform: uppercase; }
+.head h1 { margin: 4px 0 0; font-size: 30px; letter-spacing: 0.1em; font-weight: 800; }
+.head h1 b { color: var(--ev-green); }
+.head p { margin: 2px 0 0; font-size: 12px; color: var(--dim); letter-spacing: 0.08em; }
+.stage-wrap { position: relative; margin-top: 8px; touch-action: none; }
+#game {
+  display: block; border-radius: 12px; border: 1.5px solid var(--line);
+  background: #171d22; -webkit-tap-highlight-color: transparent;
+}
+.foot { margin: 12px 16px 36px; text-align: center; font-size: 12px; color: var(--faint); max-width: 430px; }
+.foot a { color: var(--dim); }
+.share-row { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.share-row button {
+  font-family: var(--hanzi); font-size: 12px; color: var(--dim);
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 999px;
+  padding: 5px 14px; cursor: pointer;
+}
+.share-row button:hover { color: var(--ev-green); border-color: var(--ev-green); }
+
+.mask {
+  position: fixed; inset: 0; z-index: 40; background: rgba(16, 20, 24, 0.94);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 13px; text-align: center; padding: 24px;
+}
+.mask.hide { display: none; }
+.mask h1 { margin: 0; font-size: 32px; letter-spacing: 0.1em; font-weight: 800; }
+.mask h1 b { color: var(--ev-green); }
+.mask .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.3em; color: var(--faint); text-transform: uppercase; }
+.mask .story {
+  font-size: 13.5px; color: var(--dim); line-height: 2; max-width: 340px;
+  border: 1.5px dashed var(--line); border-radius: 10px; padding: 12px 18px;
+}
+.mask .story b { color: var(--ink); }
+.mask .rules { font-size: 12.5px; color: var(--faint); line-height: 1.9; }
+.btn-go {
+  font-family: var(--hanzi); font-weight: 800; font-size: 16px; letter-spacing: 0.2em;
+  border: none; border-radius: 999px; cursor: pointer; padding: 14px 46px;
+  background: linear-gradient(135deg, #43d68e, #23985f); color: #06281a;
+}
+.report-box {
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px;
+  padding: 18px; text-align: center; max-width: 340px; width: 100%;
+}
+.report-box img { width: 100%; border-radius: 8px; display: block; }
+.report-btns { display: flex; gap: 8px; margin-top: 12px; }
+.report-btns button {
+  flex: 1; padding: 11px 0; border-radius: 8px; font-family: var(--hanzi); font-size: 14px;
+  font-weight: 700; cursor: pointer; border: none;
+}
+.btn-retry { background: linear-gradient(135deg, #43d68e, #23985f); color: #06281a; }
+.btn-save2 { background: none; color: var(--dim); border: 1.5px solid var(--line) !important; }
+.share-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  background: var(--panel); border: 1.5px solid var(--ev-green); color: var(--ev-green);
+  font-size: 13px; padding: 8px 20px; border-radius: 999px; z-index: 90;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.share-toast.show { opacity: 1; }
+</style>
+
+<div class="head">
+  <div class="eyebrow">One-Car Grand Prix · Shanghai</div>
+  <h1>老头乐<b>方程式</b></h1>
+  <p>大厂没来 · 咱来 · 左右滑动变道</p>
+</div>
+<div class="stage-wrap">
+  <canvas id="game"></canvas>
+</div>
+<div class="foot">
+  <p>撞碎 PPT 对手无伤(纸做的)· 锥桶会打滑 · 水坑会减速 · 没电了推车也能夺冠</p>
+  <div class="share-row">
+    <button id="sh-copy">复制链接</button>
+    <button id="sh-weibo">发微博</button>
+    <button id="sh-native" hidden>转发</button>
+  </div>
+  <p style="margin-top:12px">纯属网友自嗨 · 与任何真实赛事、品牌、车企无关<br>
+  <a href="https://github.com/narra-data/laotoule-gp">开源</a> · 更多沙雕:<a href="https://narra-data.github.io/douququ/">电子斗蛐蛐</a> · <a href="https://narra-data.github.io/zhu-zhiliao/">电子竹知了</a></p>
+</div>
+
+<div class="mask" id="start-mask">
+  <div class="eyebrow">Grid: 1 Car · Podium: Guaranteed</div>
+  <h1>老头乐<b>方程式</b></h1>
+  <p class="story">听说那场电动方程式开到了家门口,<br><b>天天官宣领先的大厂们,一个都没报名。</b><br>行。老头乐,代表出战。</p>
+  <p class="rules">左右滑动(或方向键)变道 · 3 圈冲线<br>对手全是「PPT车」,撞碎无伤,还+1超车<br>躲开锥桶和梅雨水坑 · 吃⚡回电<br><b style="color:var(--amber)">反正冠军是你的——全场只有你一辆真车</b></p>
+  <button class="btn-go" id="btn-go">发 车</button>
+</div>
+
+<div class="mask hide" id="report-mask">
+  <div class="report-box">
+    <img id="report-img" alt="夺冠战报">
+    <div class="report-btns">
+      <button class="btn-retry" id="btn-retry">再跑一场</button>
+      <button class="btn-save2" id="btn-save-report">保存战报</button>
+    </div>
+  </div>
+</div>
+<div class="share-toast" id="share-toast">已复制 ✓</div>
+
+<script>
+'use strict';
+/* ================= canvas ================= */
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+let DPR = 1, CW = 0, CH = 0;
+function size() {
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  const vw = Math.min(420, innerWidth - 28);
+  const vh = Math.min(innerHeight - 240, vw * 1.5);
+  cv.style.width = vw + 'px';
+  cv.style.height = Math.max(vh, 420) + 'px';
+  cv.width = vw * DPR; cv.height = Math.max(vh, 420) * DPR;
+  CW = cv.width; CH = cv.height;
+}
+
+/* ================= audio ================= */
+let AC = null, motor = null, muted = false;
+function initAudio() {
+  if (AC) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 70;
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+  const g = AC.createGain(); g.gain.value = 0;
+  o.connect(lp); lp.connect(g); g.connect(AC.destination);
+  o.start();
+  motor = { o, g };
+}
+function beep(f, d, v, when, type) {
+  if (!AC || muted) return;
+  const t = AC.currentTime + (when || 0);
+  const o = AC.createOscillator(); o.type = type || 'square'; o.frequency.value = f;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(v || 0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + d + 0.02);
+}
+
+/* ================= game state ================= */
+const LANES = 3;
+const PPT_LINES = ['颠覆行业', '重新定义', '明年量产', '期货交付', '生态化反', '对标百万', '订单破万', '发布即巅峰'];
+const G = {
+  phase: 'idle',       // idle|count|play|over
+  t: 0, countT: 0,
+  lane: 1, x: 1,       // x = smooth lane pos
+  speed: 0, dist: 0, lap: 1,
+  battery: 100, pushing: false,
+  score: { ppt: 0, cones: 0, puddles: 0, bolts: 0 },
+  objs: [], sparkles: [], quotes: [],
+  spawnT: 0, finishT: 0, shake: 0,
+};
+const LAP_DIST = 3000;
+function laneX(l) { return CW * (0.22 + l * 0.28); }
+
+function reset() {
+  G.t = 0; G.lane = 1; G.x = 1; G.speed = 0; G.dist = 0; G.lap = 1;
+  G.battery = 100; G.pushing = false;
+  G.score = { ppt: 0, cones: 0, puddles: 0, bolts: 0 };
+  G.objs = []; G.sparkles = []; G.quotes = [];
+  G.spawnT = 0; G.shake = 0;
+}
+function start() {
+  reset();
+  G.phase = 'count'; G.countT = 3.2;
+  initAudio();
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+
+/* ================= input ================= */
+function steer(dir) {
+  if (G.phase !== 'play') return;
+  G.lane = Math.max(0, Math.min(LANES - 1, G.lane + dir));
+}
+let touchX = null;
+cv.addEventListener('pointerdown', e => { touchX = e.clientX; });
+cv.addEventListener('pointerup', e => {
+  if (touchX == null) return;
+  const dx = e.clientX - touchX;
+  if (Math.abs(dx) > 24) steer(dx > 0 ? 1 : -1);
+  else steer(e.clientX > innerWidth / 2 ? 1 : -1);
+  touchX = null;
+});
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') steer(-1);
+  if (e.key === 'ArrowRight') steer(1);
+});
+
+/* ================= spawn ================= */
+function spawn() {
+  const r = Math.random();
+  const lane = Math.floor(Math.random() * LANES);
+  if (r < 0.42) G.objs.push({ type: 'ppt', lane, y: -60, line: PPT_LINES[Math.floor(Math.random() * PPT_LINES.length)], drift: (Math.random() - 0.5) * 0.3 });
+  else if (r < 0.66) G.objs.push({ type: 'cone', lane, y: -40 });
+  else if (r < 0.85) G.objs.push({ type: 'puddle', lane, y: -40 });
+  else G.objs.push({ type: 'bolt', lane, y: -40 });
+}
+
+/* ================= update ================= */
+function update(dt) {
+  if (G.phase === 'count') {
+    G.countT -= dt;
+    if (G.countT <= 0) { G.phase = 'play'; beep(880, 0.3, 0.16, 0, 'sine'); }
+    else if (G.countT % 1 > 0.94) beep(440, 0.1, 0.1);
+    return;
+  }
+  if (G.phase !== 'play') return;
+  G.t += dt;
+  // speed & battery
+  const target = G.pushing ? 215 : 300 + Math.min(140, G.t * 6);
+  G.speed += (target - G.speed) * dt * 1.6;
+  if (!G.pushing) {
+    G.battery -= dt * 5.2;
+    if (G.battery <= 0) { G.battery = 0; G.pushing = true; toastQ('没电了!下车推!(仍是冠军)'); }
+  }
+  if (motor) {
+    motor.g.gain.setTargetAtTime(muted ? 0 : 0.05, AC.currentTime, 0.1);
+    motor.o.frequency.setTargetAtTime(60 + G.speed * 0.5 + (G.pushing ? -20 : 0), AC.currentTime, 0.1);
+  }
+  G.dist += G.speed * dt;
+  const lap = 1 + Math.floor(G.dist / LAP_DIST);
+  if (lap > G.lap && lap <= 3) { G.lap = lap; beep(660, 0.15, 0.14); toastQ('第 ' + lap + ' 圈!观众:就他一辆车啊?'); }
+  if (G.dist >= LAP_DIST * 3) { finish(); return; }
+  // smooth lane
+  G.x += (G.lane - G.x) * Math.min(1, dt * 10);
+  // spawn
+  G.spawnT -= dt;
+  if (G.spawnT <= 0) { spawn(); G.spawnT = Math.max(0.34, 0.75 - G.t * 0.006); }
+  // objects
+  const py = CH * 0.78;
+  for (let i = G.objs.length - 1; i >= 0; i--) {
+    const o = G.objs[i];
+    o.y += G.speed * dt * (o.type === 'ppt' ? 0.62 : 1) * DPR * 0.85;
+    if (o.type === 'ppt' && o.drift) {
+      o.laneF = (o.laneF == null ? o.lane : o.laneF) + o.drift * dt;
+      o.lane = Math.max(0, Math.min(2, Math.round(o.laneF)));
+    }
+    if (o.y > CH + 80) { G.objs.splice(i, 1); if (o.type === 'ppt') G.score.ppt++; continue; }
+    // collision
+    if (Math.abs(o.y - py) < 34 * DPR && Math.abs((o.laneF != null ? o.laneF : o.lane) - G.x) < 0.5) {
+      G.objs.splice(i, 1);
+      if (o.type === 'ppt') {
+        G.score.ppt++;
+        beep(220, 0.12, 0.14, 0, 'triangle');
+        for (let k = 0; k < 8; k++) G.sparkles.push({ x: laneX(G.x), y: py, vx: (Math.random() - 0.5) * 6 * DPR, vy: -Math.random() * 5 * DPR, life: 1, c: '#fff' });
+        G.quotes.push({ text: '「' + o.line + '」', x: laneX(G.x), y: py - 50 * DPR, life: 1.4 });
+      } else if (o.type === 'cone') {
+        G.score.cones++;
+        G.speed *= 0.45; G.shake = 1;
+        beep(120, 0.2, 0.18, 0, 'sawtooth');
+        G.quotes.push({ text: '哐!', x: laneX(G.x), y: py - 40 * DPR, life: 1 });
+      } else if (o.type === 'puddle') {
+        G.score.puddles++;
+        G.speed *= 0.65;
+        beep(300, 0.15, 0.1, 0, 'sine');
+        for (let k = 0; k < 10; k++) G.sparkles.push({ x: laneX(G.x), y: py, vx: (Math.random() - 0.5) * 7 * DPR, vy: -Math.random() * 6 * DPR, life: 1, c: '#7db8d8' });
+      } else if (o.type === 'bolt') {
+        G.score.bolts++;
+        G.battery = Math.min(100, G.battery + 26);
+        if (G.pushing && G.battery > 15) { G.pushing = false; toastQ('充上电了!继续开!'); }
+        beep(880, 0.1, 0.12, 0, 'sine'); beep(1320, 0.12, 0.1, 0.08, 'sine');
+      }
+    }
+  }
+  for (let i = G.sparkles.length - 1; i >= 0; i--) {
+    const p = G.sparkles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 12 * DPR * dt; p.life -= dt * 1.8;
+    if (p.life <= 0) G.sparkles.splice(i, 1);
+  }
+  for (let i = G.quotes.length - 1; i >= 0; i--) {
+    const q = G.quotes[i];
+    q.y -= 26 * DPR * dt; q.life -= dt;
+    if (q.life <= 0) G.quotes.splice(i, 1);
+  }
+  if (G.shake > 0) G.shake -= dt * 3;
+}
+let hudMsg = null, hudMsgT = 0;
+function toastQ(m) { hudMsg = m; hudMsgT = 2.2; }
+function finish() {
+  G.phase = 'over'; G.finishT = G.t;
+  if (motor) motor.g.gain.setTargetAtTime(0, AC.currentTime, 0.2);
+  [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.2, 0.14, i * 0.15, 'sine'));
+  setTimeout(() => {
+    renderReport();
+    document.getElementById('report-img').src = rp.toDataURL('image/png');
+    document.getElementById('report-mask').classList.remove('hide');
+  }, 900);
+}
+
+/* ================= draw ================= */
+let roadScroll = 0;
+function draw(dt) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const sx = G.shake > 0 ? (Math.random() - 0.5) * 8 * DPR * G.shake : 0;
+  ctx.translate(sx, 0);
+  // sky strip + skyline
+  ctx.fillStyle = '#171d22';
+  ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = '#10151a';
+  ctx.fillRect(0, 0, CW, CH * 0.1);
+  // skyline silhouette
+  ctx.fillStyle = '#0c1015';
+  const bh = CH * 0.1;
+  for (let i = 0; i < 9; i++) {
+    const bx = i * CW / 9, bw = CW / 9 - 4 * DPR;
+    const h = bh * (0.3 + ((i * 47) % 10) / 14);
+    ctx.fillRect(bx, bh - h, bw, h);
+  }
+  // pearl tower-ish
+  ctx.beginPath(); ctx.arc(CW * 0.82, bh * 0.35, 6 * DPR, 0, 7); ctx.fill();
+  ctx.fillRect(CW * 0.82 - 1.5 * DPR, bh * 0.35, 3 * DPR, bh * 0.65);
+  ctx.beginPath(); ctx.arc(CW * 0.82, bh * 0.72, 4 * DPR, 0, 7); ctx.fill();
+  // road
+  const rl = CW * 0.06, rr = CW * 0.94;
+  ctx.fillStyle = '#242c33';
+  ctx.fillRect(rl, CH * 0.1, rr - rl, CH * 0.9);
+  // guardrail stripes
+  roadScroll = (roadScroll + G.speed * dt * DPR * 0.85) % (60 * DPR);
+  for (const gx of [rl - 8 * DPR, rr]) {
+    for (let y = -60 * DPR + roadScroll; y < CH; y += 60 * DPR) {
+      ctx.fillStyle = '#d64541'; ctx.fillRect(gx, CH * 0.1 + y, 8 * DPR, 30 * DPR);
+      ctx.fillStyle = '#eef2f0'; ctx.fillRect(gx, CH * 0.1 + y + 30 * DPR, 8 * DPR, 30 * DPR);
+    }
+  }
+  // lane dashes
+  ctx.strokeStyle = 'rgba(238,242,240,0.35)';
+  ctx.lineWidth = 3 * DPR;
+  ctx.setLineDash([26 * DPR, 30 * DPR]);
+  ctx.lineDashOffset = -roadScroll * 1.4;
+  for (let l = 1; l < LANES; l++) {
+    const x = (laneX(l - 1) + laneX(l)) / 2;
+    ctx.beginPath(); ctx.moveTo(x, CH * 0.1); ctx.lineTo(x, CH); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // objects
+  for (const o of G.objs) {
+    const x = laneX(o.laneF != null ? o.laneF : o.lane);
+    if (o.type === 'ppt') drawPPT(x, o.y, o.line);
+    else if (o.type === 'cone') drawCone(x, o.y);
+    else if (o.type === 'puddle') drawPuddle(x, o.y);
+    else drawBolt(x, o.y);
+  }
+  // player
+  drawCar(laneX(G.x), CH * 0.78, G.pushing);
+  // sparkles & quotes
+  for (const p of G.sparkles) {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.c;
+    ctx.fillRect(p.x, p.y, 3 * DPR, 3 * DPR);
+    ctx.globalAlpha = 1;
+  }
+  for (const q of G.quotes) {
+    ctx.globalAlpha = Math.min(1, q.life);
+    ctx.fillStyle = '#f0b13c';
+    ctx.font = `800 ${14 * DPR}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(q.text, q.x, q.y);
+    ctx.globalAlpha = 1;
+  }
+  // HUD
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#eef2f0';
+  ctx.font = `600 ${15 * DPR}px 'IBM Plex Mono', monospace`;
+  ctx.fillText('LAP ' + Math.min(G.lap, 3) + '/3', 14 * DPR, 30 * DPR);
+  ctx.fillText(G.t.toFixed(1) + 's', 14 * DPR, 52 * DPR);
+  // battery
+  const bw2 = 90 * DPR;
+  ctx.fillStyle = '#2c353d';
+  ctx.fillRect(CW - bw2 - 14 * DPR, 18 * DPR, bw2, 14 * DPR);
+  ctx.fillStyle = G.battery > 30 ? '#35c07e' : '#d64541';
+  ctx.fillRect(CW - bw2 - 14 * DPR, 18 * DPR, bw2 * G.battery / 100, 14 * DPR);
+  ctx.fillStyle = '#93a09b';
+  ctx.font = `${10 * DPR}px 'IBM Plex Mono', monospace`;
+  ctx.fillText(G.pushing ? '推车中…' : '电量', CW - bw2 - 14 * DPR, 46 * DPR);
+  // hud msg
+  if (hudMsgT > 0) {
+    hudMsgT -= dt;
+    ctx.globalAlpha = Math.min(1, hudMsgT);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f0b13c';
+    ctx.font = `800 ${15 * DPR}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.fillText(hudMsg, CW / 2, CH * 0.2);
+    ctx.globalAlpha = 1;
+  }
+  // countdown
+  if (G.phase === 'count') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(16,20,24,0.6)';
+    ctx.fillRect(0, 0, CW, CH);
+    ctx.fillStyle = '#35c07e';
+    ctx.font = `800 ${90 * DPR}px 'IBM Plex Mono', monospace`;
+    const n = Math.ceil(G.countT - 0.2);
+    ctx.fillText(n > 0 ? String(n) : 'GO', CW / 2, CH * 0.45);
+    ctx.fillStyle = '#93a09b';
+    ctx.font = `${13 * DPR}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.fillText('全场参赛车辆:1(就是你)', CW / 2, CH * 0.53);
+  }
+  if (G.phase === 'over') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(16,20,24,0.5)';
+    ctx.fillRect(0, 0, CW, CH);
+    ctx.fillStyle = '#f0b13c';
+    ctx.font = `800 ${40 * DPR}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.fillText('🏁 冠军!', CW / 2, CH * 0.45);
+  }
+}
+function drawCar(x, y, pushing) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = DPR;
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(0, 26 * s, 24 * s, 7 * s, 0, 0, 7); ctx.fill();
+  // wheels
+  ctx.fillStyle = '#0c0f12';
+  [[-19, -14], [19, -14], [-19, 16], [19, 16]].forEach(([wx, wy]) => {
+    ctx.beginPath(); ctx.roundRect(wx * s - 4 * s, wy * s - 7 * s, 8 * s, 14 * s, 3 * s); ctx.fill();
+  });
+  // body: boxy granny-mobile
+  const g = ctx.createLinearGradient(-18 * s, 0, 18 * s, 0);
+  g.addColorStop(0, '#c8433f'); g.addColorStop(0.5, '#e05a52'); g.addColorStop(1, '#c8433f');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.roundRect(-18 * s, -26 * s, 36 * s, 52 * s, 9 * s); ctx.fill();
+  // windshield
+  ctx.fillStyle = '#bfe3ee';
+  ctx.beginPath(); ctx.roundRect(-13 * s, -20 * s, 26 * s, 15 * s, 5 * s); ctx.fill();
+  // roof rack sign
+  ctx.fillStyle = '#f0b13c';
+  ctx.beginPath(); ctx.roundRect(-15 * s, -4 * s, 30 * s, 20 * s, 5 * s); ctx.fill();
+  ctx.fillStyle = '#3a2604';
+  ctx.font = `800 ${11 * s}px "PingFang SC","Microsoft YaHei",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('代表', 0, 5 * s);
+  ctx.fillText('出战', 0, 15 * s);
+  // pusher figure when out of battery
+  if (pushing) {
+    ctx.fillStyle = '#eef2f0';
+    ctx.beginPath(); ctx.arc(0, 36 * s, 5 * s, 0, 7); ctx.fill();
+    ctx.fillRect(-3 * s, 40 * s, 6 * s, 10 * s);
+  }
+  ctx.restore();
+  ctx.textAlign = 'left';
+}
+function drawPPT(x, y, line) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = DPR;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(0, 26 * s, 24 * s, 6 * s, 0, 0, 7); ctx.fill();
+  // a slide on wheels
+  ctx.fillStyle = '#f4f6f8';
+  ctx.strokeStyle = '#aab4bd'; ctx.lineWidth = 1.5 * s;
+  ctx.beginPath(); ctx.roundRect(-22 * s, -26 * s, 44 * s, 52 * s, 4 * s); ctx.fill(); ctx.stroke();
+  // slide title bar
+  ctx.fillStyle = '#3878c2';
+  ctx.fillRect(-22 * s, -26 * s, 44 * s, 10 * s);
+  // bullet lines
+  ctx.fillStyle = '#aab4bd';
+  [[-14, -8], [-14, 0], [-14, 8]].forEach(([bx, by]) => {
+    ctx.beginPath(); ctx.arc(bx * s, by * s, 1.8 * s, 0, 7); ctx.fill();
+    ctx.fillRect((bx + 5) * s, (by - 1.5) * s, 24 * s, 3 * s);
+  });
+  ctx.fillStyle = '#5c6862';
+  ctx.font = `800 ${8.5 * s}px "PingFang SC","Microsoft YaHei",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(line, 0, 20 * s);
+  // tiny wheels
+  ctx.fillStyle = '#0c0f12';
+  [[-16, 27], [16, 27]].forEach(([wx, wy]) => {
+    ctx.beginPath(); ctx.arc(wx * s, wy * s, 4 * s, 0, 7); ctx.fill();
+  });
+  ctx.restore();
+  ctx.textAlign = 'left';
+}
+function drawCone(x, y) {
+  const s = DPR;
+  ctx.fillStyle = '#e8762e';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 16 * s); ctx.lineTo(x + 12 * s, y + 12 * s); ctx.lineTo(x - 12 * s, y + 12 * s);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f4f6f8';
+  ctx.fillRect(x - 7 * s, y - 2 * s, 14 * s, 5 * s);
+}
+function drawPuddle(x, y) {
+  const s = DPR;
+  ctx.fillStyle = 'rgba(125,184,216,0.5)';
+  ctx.beginPath(); ctx.ellipse(x, y, 26 * s, 12 * s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(238,242,240,0.35)';
+  ctx.beginPath(); ctx.ellipse(x - 6 * s, y - 3 * s, 8 * s, 3 * s, 0, 0, 7); ctx.fill();
+}
+function drawBolt(x, y) {
+  const s = DPR;
+  ctx.fillStyle = '#f0b13c';
+  ctx.beginPath();
+  ctx.moveTo(x + 2 * s, y - 16 * s); ctx.lineTo(x - 8 * s, y + 2 * s); ctx.lineTo(x - 1 * s, y + 2 * s);
+  ctx.lineTo(x - 3 * s, y + 16 * s); ctx.lineTo(x + 8 * s, y - 3 * s); ctx.lineTo(x + 1 * s, y - 3 * s);
+  ctx.closePath(); ctx.fill();
+}
+
+/* ================= report ================= */
+const rp = document.createElement('canvas');
+rp.width = 1080; rp.height = 1500;
+function titleFor() {
+  if (G.pushing) return '推车过线,仍是冠军';
+  if (G.score.cones >= 5) return '冠军,但保险公司已拉黑';
+  if (G.score.ppt >= 18) return 'PPT 粉碎机';
+  if (G.finishT < 52) return '梅雨天车神';
+  return '孤独的领跑者';
+}
+function renderReport() {
+  const c = rp.getContext('2d');
+  const W = 1080, H = 1500;
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#101418'); g.addColorStop(1, '#16231c');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.textAlign = 'center';
+  c.fillStyle = '#5c6862'; c.font = '600 28px Consolas, monospace';
+  c.fillText('ONE-CAR GRAND PRIX · RACE REPORT', W / 2, 108);
+  c.fillStyle = '#eef2f0'; c.font = '800 66px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('老头乐方程式 · 上海站', W / 2, 195);
+  c.font = '150px serif';
+  c.fillText('🏆', W / 2, 380);
+  c.fillStyle = '#f0b13c'; c.font = '800 88px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('冠 军', W / 2, 500);
+  c.fillStyle = '#93a09b'; c.font = '34px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('(全场唯一参赛车辆)', W / 2, 556);
+  // podium
+  const py = 640;
+  c.fillStyle = '#35c07e';
+  c.beginPath(); c.roundRect(390, py, 300, 120, 10); c.fill();
+  c.fillStyle = '#22303d';
+  c.beginPath(); c.roundRect(80, py + 40, 290, 80, 10); c.fill();
+  c.beginPath(); c.roundRect(710, py + 60, 290, 60, 10); c.fill();
+  c.fillStyle = '#06281a'; c.font = '800 42px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('P1 老头乐', 540, py + 72);
+  c.fillStyle = '#5c6862'; c.font = '600 32px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('P2 缺席', 225, py + 92);
+  c.fillText('P3 也缺席', 855, py + 100);
+  // title chip
+  c.fillStyle = '#f0b13c';
+  c.beginPath(); c.roundRect((1080 - 620) / 2, 830, 620, 92, 46); c.fill();
+  c.fillStyle = '#3a2604'; c.font = '800 44px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('「' + titleFor() + '」', W / 2, 892);
+  // stats
+  c.fillStyle = '#eef2f0'; c.font = '600 36px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText(`用时 ${G.finishT.toFixed(1)} 秒 · 碎掉 PPT ${G.score.ppt} 台 · 撞锥桶 ${G.score.cones} 个`, W / 2, 1010);
+  c.fillStyle = '#93a09b'; c.font = '32px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText(`梅雨水坑 ${G.score.puddles} 个 · 补电 ${G.score.bolts} 次` + (G.pushing ? ' · 最后是推过终点的' : ''), W / 2, 1068);
+  c.fillStyle = '#35c07e'; c.font = 'italic 600 40px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('领先了个寂寞——因为根本没人来。', W / 2, 1180);
+  c.fillStyle = '#f0b13c'; c.font = '600 34px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('下次发布会,建议先来跑一圈', W / 2, 1260);
+  c.fillStyle = '#93a09b'; c.font = '28px Consolas, monospace';
+  c.fillText('narra-data.github.io/laotoule-gp', W / 2, 1330);
+  c.fillStyle = '#5c6862'; c.font = '24px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText('纯属网友自嗨 · 与任何真实赛事、品牌、车企无关', W / 2, 1390);
+}
+
+/* ================= ui ================= */
+document.getElementById('btn-go').addEventListener('click', () => {
+  document.getElementById('start-mask').classList.add('hide');
+  start();
+});
+document.getElementById('btn-retry').addEventListener('click', () => {
+  document.getElementById('report-mask').classList.add('hide');
+  start();
+});
+document.getElementById('btn-save-report').addEventListener('click', () => {
+  if (/MicroMessenger/i.test(navigator.userAgent)) { toast('请长按战报图片保存'); return; }
+  const a = document.createElement('a');
+  a.download = '老头乐方程式_冠军战报.png';
+  a.href = rp.toDataURL('image/png');
+  a.click();
+});
+let toastTimer = null;
+function toast(m) {
+  const el = document.getElementById('share-toast');
+  el.textContent = m; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+const URL0 = 'https://narra-data.github.io/laotoule-gp/';
+const S_TEXT = '「老头乐方程式」🏁大厂都没去比赛,老头乐代表出战——对手全是PPT车,撞碎还+1。反正冠军是你的,因为全场只有你一辆真车:';
+document.getElementById('sh-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(S_TEXT + ' ' + URL0); toast('已复制,叫人来围观夺冠 ✓'); }
+  catch (e) { prompt('复制链接:', S_TEXT + ' ' + URL0); }
+});
+document.getElementById('sh-weibo').addEventListener('click', () =>
+  window.open('https://service.weibo.com/share/share.php?url=' + encodeURIComponent(URL0) +
+    '&title=' + encodeURIComponent(S_TEXT), '_blank', 'width=640,height=520,noopener'));
+const nat = document.getElementById('sh-native');
+if (navigator.share) {
+  nat.hidden = false;
+  nat.addEventListener('click', () =>
+    navigator.share({ title: '老头乐方程式', text: S_TEXT, url: URL0 }).catch(() => {}));
+}
+
+/* ================= loop ================= */
+let last = 0;
+function loop(now) {
+  const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+  last = now;
+  update(dt);
+  draw(dt);
+  requestAnimationFrame(loop);
+}
+size();
+addEventListener('resize', size);
+requestAnimationFrame(loop);
+</script>
